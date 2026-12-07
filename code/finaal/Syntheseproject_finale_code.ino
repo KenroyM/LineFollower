@@ -1,4 +1,3 @@
-
 #include "SerialCommand.h"
 #include "EEPROMAnything.h"
 
@@ -25,10 +24,18 @@ struct param_t
   int power;
   float diff;
   float kp;
+  float kd;
+  float ki;
+  unsigned long hold;  
 } params;
 
 int normalised[8];
 float debugPosition;
+float lastError = 0;
+float iTerm = 0;
+float lastPosition = 0;    
+bool wasLost = false;             
+unsigned long lostSince = 0;
 
 void setup()
 {
@@ -67,8 +74,23 @@ void loop()
     for (int i = 1; i < 8; i++)
       if (normalised[i] < normalised[index]) index = i;
 
-    if (normalised[index] > 900) run = false;
+    bool lineLost = normalised[index] > 900;    
 
+    if (lineLost)                                       
+    {
+      if (!wasLost)                                      
+      {
+        lostSince = millis();
+        wasLost = true;
+      }
+      if (millis() - lostSince > params.hold) run = false; 
+      position = lastPosition;                          
+    }
+    else                                                    
+    {
+      wasLost = false;
+
+    }
     if (index == 0) position = -45;
     else if (index == 7) position = 45;
     else
@@ -83,12 +105,15 @@ void loop()
       position = -b / (2 * a);
       position += index - 3.5;
       position *= 15;
+
+      lastPosition = position;
     }
 
     debugPosition = position;
 
     float error = position;
-    float output = error * params.kp;
+    float output = error * params.kp + iTerm + params.kd * (error - lastError);
+    lastError = error;
 
     output = constrain(output, -510, 510);
 
@@ -134,10 +159,15 @@ void onSet()
   char* param = sCmd.next();
   char* value = sCmd.next();
 
+  if (param == NULL || value == NULL) return; 
+
   if (strcmp(param, "cycle") == 0) params.cycleTime = atol(value);
   else if (strcmp(param, "power") == 0) params.power = atol(value);
   else if (strcmp(param, "diff") == 0) params.diff = atof(value);
   else if (strcmp(param, "kp") == 0) params.kp = atof(value);
+  else if (strcmp(param, "kd") == 0) params.kd = atof(value);
+  else if (strcmp(param, "ki") == 0) params.ki = atof(value);
+  else if (strcmp(param, "hold") == 0) params.hold = atol(value);
 
   EEPROM_writeAnything(0, params);
 }
@@ -188,6 +218,15 @@ void onDebug()
 
   SerialPort.print("kp: ");
   SerialPort.println(params.kp);
+
+  SerialPort.print("kd: ");
+  SerialPort.println(params.kd);
+
+  SerialPort.print("ki: ");
+  SerialPort.println(params.ki);
+
+  SerialPort.print("hold (ms): ");                           
+  SerialPort.println(params.hold);
 
   SerialPort.print("calculation time: ");
   SerialPort.println(calculationTime);
