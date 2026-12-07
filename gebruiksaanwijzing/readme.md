@@ -28,7 +28,7 @@ De opdrachten hieronder komen overeen met de finale `.ino`-code. Er zijn geen `s
 | `set diff <waarde>` | Stelt de motorverdeling in. |
 | `set kp <waarde>` | Stelt de proportionele versterking in. |
 | `set kd <waarde>` | Stelt de afgeleide versterking in. |
-| `set ki <waarde>` | Slaat de waarde op, maar de finale code gebruikt `ki` niet in de berekening. |
+| `set ki <waarde>` | Slaat de integrale versterking op. De huidige finale regelberekening gebruikt `iTerm`, maar dit bestand vult `iTerm` niet dynamisch in. |
 | `set hold <ms>` | Stelt in hoeveel milliseconden de lijn verloren mag zijn voordat `run` wordt uitgezet. |
 | `calibrate black` | Leest en bewaart de sensormetingen boven de zwarte lijn. |
 | `calibrate white` | Leest en bewaart de sensormetingen boven de lichte ondergrond. |
@@ -55,23 +55,29 @@ De opdrachten hieronder komen overeen met de finale `.ino`-code. Er zijn geen `s
 
 5. Gebruik `run off` voordat u de robot oppakt of instellingen aanpast. Houd de robot bij de eerste test vrij van obstakels en zorg dat u de voeding snel kunt uitschakelen.
 
-## Instellingen en drie rondes
+## Instellingen van de snelste tijd
 
-De exacte instellingen waarmee drie rondes zijn gereden, staan niet in de finale code of de beschikbare projectdocumentatie. De code leest ze bij het opstarten uit EEPROM; er zijn geen ingebouwde standaardwaarden waarmee de gebruikte waarden betrouwbaar zijn af te leiden. Daarom worden hier geen waarden verzonnen.
+De snelste tijd werd gereden met:
 
-Vul na controle van de gebruikte robot/EEPROM of de oorspronkelijke testnotities de werkelijk gereden waarden in:
+```text
+set diff 0.3
+set kd 85
+set power 85
+set ki 3
+set kp 10
+```
 
-| Instelling | Waarde gebruikt voor drie rondes |
+| Instelling | Waarde |
 |---|---|
 | `cycle` (µs) | Nog te bevestigen |
-| `power` | Nog te bevestigen |
-| `diff` | Nog te bevestigen |
-| `kp` | Nog te bevestigen |
-| `kd` | Nog te bevestigen |
-| `ki` | Niet gebruikt door de finale regelberekening |
+| `power` | 85 |
+| `diff` | 0.3 |
+| `kp` | 10 |
+| `kd` | 85 |
+| `ki` | 3 |
 | `hold` (ms) | Nog te bevestigen |
 
-Noteer ook de kalibratiewaarden/omstandigheden en of de batterij volledig was opgeladen, zodat de proef reproduceerbaar is. De actuele parameters kunnen met `debug` worden uitgelezen; dat bevestigt alleen de huidige EEPROM-instellingen, niet op zichzelf dat dit de waarden van de drie rondes zijn.
+Noteer ook de kalibratiewaarden en de batterijconditie, zodat de proef reproduceerbaar is. De actuele parameters kunnen met `debug` worden uitgelezen; dat bevestigt alleen de huidige EEPROM-instellingen, niet op zichzelf dat dit de waarden van de snelste ronde zijn.
 
 ## Kalibratie
 
