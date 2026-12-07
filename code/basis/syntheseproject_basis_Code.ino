@@ -15,6 +15,7 @@ unsigned long previous = 0;
 unsigned long calculationTime = 0;
 unsigned long lastDebounceTime = 0;
 
+volatile bool buttonInterruptFlag = false;
 int lastButtonReading = LOW;
 int buttonState = LOW;
 
@@ -44,6 +45,10 @@ void setup()
   pinMode(statusLedPin, OUTPUT);
   pinMode(buttonPin, INPUT);  // Externe pull-down: ingedrukt = HIGH
   digitalWrite(statusLedPin, HIGH);  // Start veilig in gestopte toestand
+
+  // Pin-change interrupt voor D12 / PCINT4 op Arduino Nano/Uno (ATmega328P).
+  PCICR |= (1 << PCIE0);
+  PCMSK0 |= (1 << PCINT4);
 
   SerialPort.println("ready");
 }
@@ -140,6 +145,13 @@ void loop()
 
 void updateButton()
 {
+  // De ISR zet alleen deze vlag; timing en ontdendering gebeuren in de loop.
+  if (buttonInterruptFlag)
+  {
+    buttonInterruptFlag = false;
+    lastDebounceTime = millis();
+  }
+
   int reading = digitalRead(buttonPin);
 
   if (reading != lastButtonReading)
@@ -160,6 +172,11 @@ void updateButton()
   }
 
   lastButtonReading = reading;
+}
+
+ISR(PCINT0_vect)
+{
+  buttonInterruptFlag = true;
 }
 
 void onUnknownCommand(char *command)
