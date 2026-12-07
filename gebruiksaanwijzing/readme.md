@@ -60,6 +60,8 @@ De opdrachten hieronder komen overeen met de finale `.ino`-code. Er zijn geen `s
 De snelste tijd werd gereden met:
 
 ```text
+set cycle 2000
+set hold 500
 set diff 0.3
 set kd 85
 set power 85
@@ -69,13 +71,13 @@ set kp 10
 
 | Instelling | Waarde |
 |---|---|
-| `cycle` (µs) | Nog te bevestigen |
+| `cycle` (µs) | 2000 |
 | `power` | 85 |
 | `diff` | 0.3 |
 | `kp` | 10 |
 | `kd` | 85 |
 | `ki` | 3 |
-| `hold` (ms) | Nog te bevestigen |
+| `hold` (ms) | 500 |
 
 Noteer ook de kalibratiewaarden en de batterijconditie, zodat de proef reproduceerbaar is. De actuele parameters kunnen met `debug` worden uitgelezen; dat bevestigt alleen de huidige EEPROM-instellingen, niet op zichzelf dat dit de waarden van de snelste ronde zijn.
 
