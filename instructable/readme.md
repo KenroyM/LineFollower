@@ -1,43 +1,118 @@
-# Instructable
+# Instructable: LineFollower bouwen
 
-Een instructable is een stappenplan waarmee je, vertrekkend van de bill of materials en met behulp van de technische tekeningen, de robot kan nabouwen. Volg de stappen in de aangegeven volgorde. Test elk onderdeel voordat je verdergaat: zo kan je eventuele fouten makkelijker opsporen en voorkom je dat een probleem in een eerdere stap later moeilijk te vinden is.
+In deze handleiding bouw je de LineFollower met de onderdelen en bestanden uit deze repository. Volg de stappen in volgorde en controleer de bedrading aan de hand van het schema voordat je de batterij aansluit.
 
-## Stap 1 — Bestel de onderdelen
+## Bestanden die je nodig hebt
 
-Bestel eerst alle componenten die in de bill of materials staan. Controleer bij ontvangst of de onderdelen compleet zijn en overeenkomen met de lijst. Leg de onderdelen overzichtelijk klaar, zodat je tijdens het bouwen snel kan terugvinden wat je nodig hebt.
+- [Bill of materials (BOM)](../bill%20of%20materials/readme.md) — onderdelen en aantallen.
+- [Elektrisch schema (PDF)](../technische%20tekeningen/elektronisch/EasyEDA%20Schema%20Finale.pdf) — voedings- en signaalverbindingen.
+- [Elektronica-aandachtspunten](../technische%20tekeningen/elektronisch/readme.md) — uitleg over de DRV8833 H-brug en de SLEEP-aansluiting.
+- [Mechanische tekening en afbeelding](../technische%20tekeningen/mechanisch/readme.md) — vorm en plaatsing van onderdelen. Het CAD-bestand is [syntheseproject.SLDPRT](../technische%20tekeningen/mechanisch/syntheseproject.SLDPRT) (te openen met geschikte CAD-software).
+- [Definitieve code](../code/finaal/) — sketch en bijbehorende bestanden. De sketch is [Syntheseproject_finale_code.ino](../code/finaal/Syntheseproject_finale_code.ino).
+- [Sensor-PoC](../code/proof%20of%20concepts/sensor/) en [motor/H-brug-PoC](../code/proof%20of%20concepts/hbridge/) — voorafgaande testopstellingen.
 
-## Stap 2 — Maak de proof of concepts (PoC's)
+## Onderdelen en gereedschap
 
-Maak voor de verschillende onderdelen eerst de bijbehorende proof of concepts (PoC's). Met die kleine proefopstellingen kan je nagaan of de onderdelen en schakelingen afzonderlijk werken voordat je ze in de volledige robot integreert.
+Verzamel de onderdelen uit de BOM: Arduino Nano, 8-kanaals IR-lijnsensor, DRV8833 H-brug, twee DC-motoren, twee wielen, batterijhouder met batterijen, prototypeprint en motorbeugels. Gebruik ook draden, soldeerbout, soldeertin en passend bevestigingsmateriaal. Controleer vóór de start of de onderdelen onbeschadigd zijn.
 
-Controleer per PoC de aansluitingen en test de werking. Als iets niet werkt, zoek en verhelp dan eerst het probleem. Ga pas verder wanneer de PoC naar behoren functioneert.
+> Werk met de voeding losgekoppeld tijdens solderen en bedraden. Let op de polariteit en controleer op kortsluiting voordat je de batterij aansluit.
 
-## Stap 3 — Teken het frame
+## Stap 1 — Test de onderdelen afzonderlijk
 
-Teken het frame van de robot uit. Gebruik daarbij de technische tekeningen en houd rekening met de plaats die nodig is voor de onderdelen en hun onderlinge verbindingen. Controleer de indeling en afmetingen voordat je het frame verder uitwerkt of maakt.
+Bouw eerst de sensor- en motorproefopstellingen uit de PoC-mappen. Gebruik de schema's en testcode in die mappen.
 
-## Stap 4 — Soldeer en test de PoC's één voor één
+- Controleer bij de sensor dat alle acht kanalen afzonderlijk reageren wanneer je de sensor boven een lichte en donkere ondergrond beweegt.
+- Test bij de H-brug elke motor afzonderlijk en controleer de draairichting.
+- Schakel de voeding uit voordat je aansluitingen wijzigt.
 
-Soldeer de schakelingen van de PoC's. Werk hierbij één PoC tegelijk af. Controleer na het solderen de verbindingen en test de betreffende PoC voordat je aan de volgende begint.
+Los fouten in de PoC eerst op. Zo voorkom je dat je later moet uitzoeken of een probleem door de sensor, motorsturing of volledige montage komt.
 
-Herhaal dit voor elke PoC: solderen, controleren en testen. Door elke schakeling afzonderlijk te testen voordat je verdergaat, kan je fouten direct bij de juiste PoC opsporen en herstellen.
+## Stap 2 — Monteer het frame
 
-## Stap 5 — Bouw de robot op
+Gebruik de mechanische tekening als maat- en positieoverzicht. Gebruik de gaten en bevestigingsposities van de tekening; boor of snijd niet op basis van een schatting.
 
-Wanneer het frame is uitgewerkt en de afzonderlijke PoC's zijn getest, kan je de onderdelen samenbrengen tot de volledige robot. Plaats de onderdelen volgens de gekozen indeling en de technische tekeningen. Controleer bij het aansluiten dat de verbindingen overeenkomen met de opstelling die je eerder getest hebt.
+1. Bevestig de twee N20-motorbeugels aan het frame.
+2. Plaats de motoren in de beugels en zet ze stevig vast.
+3. Druk de wielen op de motorassen. Controleer dat beide wielen vrij kunnen draaien en het frame niet raken.
+4. Bevestig de 8-kanaals IR-sensor aan de voorkant, met de sensorelementen naar beneden gericht. Plaats de sensor recht en op gelijke hoogte boven de ondergrond.
+5. Bevestig de Arduino Nano, DRV8833 en batterijhouder op de plaatsen die in de tekening passen. Zorg dat je bij de USB-aansluiting kunt en dat de batterij niet kan verschuiven.
+6. Leid de bedrading langs het frame en houd die uit de buurt van wielen en motorassen.
 
-## Stap 6 — Schrijf en laad de volledige code
+Controleer vóór het solderen of de USB-kabel, batterij en alle componenten fysiek bereikbaar blijven.
 
-Schrijf vervolgens de volledige code voor de robot. Breng de functies van de verschillende onderdelen samen, zodat de robot als één geheel kan werken. Controleer de code en laad die op de robot.
+## Stap 3 — Verbind de Arduino, sensor en motorsturing
 
-Test eerst of de robot opstart en of de verschillende onderdelen reageren zoals verwacht. Los eventuele fouten in de code of aansluitingen op voordat je de rijregeling gaat afstellen.
+Gebruik het [definitieve elektrische schema](../technische%20tekeningen/elektronisch/EasyEDA%20Schema%20Finale.pdf) als leidend schema. De onderstaande pinnen zijn de pinnen die de definitieve sketch gebruikt:
 
-## Stap 7 — Stel de rijregeling af met trial-and-error
+| Onderdeel/signaal | Arduino Nano |
+|---|---:|
+| Linkermotor, vooruit-signaal naar DRV8833 | D6 |
+| Linkermotor, achteruit-signaal naar DRV8833 | D11 |
+| Rechtermotor, vooruit-signaal naar DRV8833 | D3 |
+| Rechtermotor, achteruit-signaal naar DRV8833 | D5 |
+| Sensoruitgang 1 | A7 |
+| Sensoruitgang 2 | A6 |
+| Sensoruitgang 3 | A5 |
+| Sensoruitgang 4 | A4 |
+| Sensoruitgang 5 | A3 |
+| Sensoruitgang 6 | A2 |
+| Sensoruitgang 7 | A1 |
+| Sensoruitgang 8 | A0 |
 
-Stel de rijregeling stap voor stap af. Test de robot, bekijk hoe hij de lijn volgt en pas de instellingen aan wanneer dat nodig is. Herhaal dit proces van testen en bijstellen (trial-and-error) totdat de robot vloeiend rijdt en de lijn goed volgt.
+De sensoren worden in de definitieve code in de volgorde A7, A6, A5, A4, A3, A2, A1, A0 uitgelezen. Volg voor de voedingspinnen, de motorkanalen en de exacte aansluiting op de connectoren de labels in het PDF-schema; controleer dat de Arduino, sensor en motordriver een gemeenschappelijke GND hebben.
 
-Verander bij voorkeur telkens één instelling tegelijk en test opnieuw. Zo kan je zien welk effect elke aanpassing heeft en voorkom je dat het onduidelijk wordt waardoor het rijgedrag verbeterde of verslechterde.
+De DRV8833 moet uit de slaapstand zijn. In de gebruikte print is jumper J2 volgens de elektronica-uitleg dichtgesoldeerd, waardoor SLEEP hoog wordt gehouden. Controleer dit aan de hand van de [uitleg over de H-brug](../technische%20tekeningen/elektronisch/readme.md). Verbind SLEEP niet opnieuw op een andere manier zonder eerst het schema en de printvariant te controleren.
 
-## Stap 8 — Eindtest
+Soldeer de verbindingen op de prototypeprint één voor één. Controleer na elke verbinding dat er geen soldeerbruggen of losse draden zijn. Sluit de batterij nog niet aan.
 
-Voer ten slotte een test uit met de complete robot en de definitieve code. Controleer of alle onderdelen blijven werken en of de robot de lijn vloeiend volgt. Als je nog problemen ziet, ga dan terug naar de relevante PoC, aansluiting of code en test opnieuw nadat je een aanpassing hebt gedaan.
+## Stap 4 — Controleer de bedrading en voeding
+
+Vergelijk elke aansluiting met het schema en met de pinnenlijst hierboven. Controleer in het bijzonder:
+
+- Dat de linker- en rechtermotor niet verwisseld zijn;
+- Dat elke motor op de juiste uitgang van de DRV8833 zit;
+- Dat de acht sensoruitgangen in de juiste volgorde op A7 tot en met A0 zitten;
+- Dat plus en GND niet zijn omgewisseld;
+- Dat de batterijspanning en voedingsaansluitingen overeenkomen met het elektrische schema;
+- Dat de SLEEP-aansluiting van de DRV8833 correct is ingesteld.
+
+Sluit de batterij pas aan nadat deze controle is afgerond. Til de robot bij de eerste inschakeling van de grond, zodat de wielen vrij kunnen draaien.
+
+## Stap 5 — Upload de definitieve sketch
+
+De sketch is al aanwezig; je hoeft de code niet zelf te schrijven. Gebruik de bestanden uit [code/finaal](../code/finaal/), inclusief `Syntheseproject_finale_code.ino`, `SerialCommand.h`, `SerialCommand.cpp` en `EEPROMAnything.h`.
+
+1. Koppel de batterijvoeding los.
+2. Koppel de HC-08-module tijdelijk los van de Arduino, in het bijzonder van de seriële RX/TX-aansluitingen. De HC-08 kan de USB-seriële verbinding tijdens het uploaden verstoren.
+3. Open `Syntheseproject_finale_code.ino` in de Arduino IDE. Zorg dat de sketch en de bijbehorende bestanden uit `code/finaal` samen beschikbaar zijn.
+4. Sluit de Arduino Nano met een USB-kabel aan op de computer.
+5. Kies in **Hulpmiddelen/Tools → Board** het bord **Arduino Nano**.
+6. Kies bij **Processor** **ATmega328P**. Als uploaden niet lukt, probeer **ATmega328P (Old Bootloader)**; sommige Nano-klonen gebruiken die bootloader.
+7. Kies in **Poort/Port** de seriële poort die bij de Nano hoort.
+8. Klik op **Uploaden** en wacht tot de IDE meldt dat het uploaden is voltooid.
+9. Koppel USB los, sluit de HC-08 weer aan volgens het elektrische schema en sluit daarna pas de batterij opnieuw aan.
+
+Als uploaden mislukt, controleer dan eerst de geselecteerde poort en processor. Controleer ook dat de HC-08 tijdens het uploaden losgekoppeld is.
+
+## Stap 6 — Test de sensoren en motoren
+
+Zet de robot op een verhoging zodat de wielen vrij kunnen draaien. Schakel de voeding in en controleer of de robot en Arduino normaal opstarten. Houd rekening met het feit dat de definitieve sketch seriële opdrachten verwerkt via de USB-seriële verbinding of de HC-08.
+
+Controleer bij een korte, veilige test dat:
+
+- De sensorarray boven de lijn en de achtergrond verschillende waarden kan waarnemen;
+- Beide motoren draaien;
+- De rijrichting overeenkomt met links en rechts op de robot;
+- De robot stopt wanneer de lijn langere tijd niet wordt waargenomen.
+
+Als een motor de verkeerde kant op draait, schakel de voeding uit en controleer de motoraansluitingen en het schema. Verander niet willekeurig de voedings- of signaaldraden terwijl de robot aanstaat.
+
+## Stap 7 — Kalibreer en stel de rijregeling af
+
+De definitieve sketch bevat de opdrachten `calibrate`, `debug`, `set` en `run`. Verbind met de seriële interface op 9600 baud en gebruik de opdrachten die in de code zijn opgenomen. Kalibreer de sensoren met de sensor boven de donkere lijn en daarna boven de lichte achtergrond, en sla beide metingen op met respectievelijk `calibrate black` en `calibrate white`.
+
+Begin met een lage snelheid en test op een korte, vlakke baan. Pas telkens één instelling tegelijk aan en test opnieuw. Gebruik `debug` om sensorwaarden en rijpositie te controleren. Start de rijtest met `run on` en stop met `run off`. Houd de robot klaar om onmiddellijk uit te schakelen als hij van de baan rijdt.
+
+## Stap 8 — Eindcontrole
+
+Test de volledige robot op de beoogde baan. Controleer rechte stukken en bochten, en let op loskomende draden, een verschuivende batterijhouder, motorwarmte en de hoogte van de sensoren. Herhaal de bedradingcontrole na de test. De robot is klaar wanneer hij de lijn betrouwbaar volgt en de motoren en elektronica stabiel blijven werken.
