@@ -4,11 +4,19 @@
 #define SerialPort Serial
 #define Baudrate 9600
 
-SerialCommand sCmd(SerialPort);
-bool debug;
-unsigned long previous, calculationTime;
+const int buttonPin = 12;
+const int statusLedPin = 13;
+const unsigned long debounceDelay = 50;
 
-volatile bool stopped = false;
+SerialCommand sCmd(SerialPort);
+bool debug = false;
+bool running = false;
+unsigned long previous = 0;
+unsigned long calculationTime = 0;
+unsigned long lastDebounceTime = 0;
+
+int lastButtonReading = LOW;
+int buttonState = LOW;
 
 const int sensor[] = {A0, A1, A2, A3, A4, A5, A6, A7};
 
@@ -27,44 +35,48 @@ void setup()
   sCmd.addCommand("set", onSet);
   sCmd.addCommand("debug", onDebug);
   sCmd.addCommand("calibrate", onCalibrate);
+  sCmd.addCommand("start", onStart);
+  sCmd.addCommand("stop", onStop);
   sCmd.setDefaultHandler(onUnknownCommand);
 
   EEPROM_readAnything(0, params);
 
-  pinMode(13, OUTPUT);
-  pinMode(12, INPUT_PULLUP);
-  PCICR |= (1 << PCIE0);
-  PCMSK0 |= (1 << PCINT4);
+  pinMode(statusLedPin, OUTPUT);
+  pinMode(buttonPin, INPUT);  // Externe pull-down: ingedrukt = HIGH
+  digitalWrite(statusLedPin, HIGH);  // Start veilig in gestopte toestand
 
   SerialPort.println("ready");
 }
 
 void loop()
 {
-  if (stopped)
+  // Blijf seriële opdrachten verwerken, ook wanneer het programma gestopt is.
+  sCmd.readSerial();
+  updateButton();
+  digitalWrite(statusLedPin, running ? LOW : HIGH);
+
+  // In debugmodus worden sensoren ook gelezen wanneer het systeem gestopt is.
+  if (!running && !debug)
   {
-    digitalWrite(13, HIGH);
     return;
   }
-
-  sCmd.readSerial();
 
   unsigned long current = micros();
   if (current - previous >= params.cycleTime)
   {
     previous = current;
-
     long normalised[8];
 
-    SerialPort.print("normalised values: ");
     for (int i = 0; i < 8; i++)
     {
-      normalised[i] = map(analogRead(sensor[i]), params.black[i], params.white[i], 0, 1000);
-      SerialPort.print(normalised[i]);
-      SerialPort.print(" ");
+      normalised[i] = map(
+        analogRead(sensor[i]),
+        params.black[i],
+        params.white[i],
+        0,
+        1000
+      );
     }
-
-    SerialPort.println();
 
     int index = 0;
     for (int i = 1; i < 8; i++)
@@ -93,28 +105,61 @@ void loop()
       float b = ((float)(sPlusEen - sMinEen)) / 2;
       float a = sPlusEen - b - sNul;
 
-      position = -b / (2 * a);
-      position += index - 3.5;
-      position *= 10;
+      if (a == 0)
+      {
+        position = (index - 3.5) * 10;
+      }
+      else
+      {
+        position = -b / (2 * a);
+        position += index - 3.5;
+        position *= 10;
+      }
     }
 
-    SerialPort.print("positie: ");
-    SerialPort.println(position);
-  }
+    if (debug)
+    {
+      SerialPort.print("normalised values: ");
+      for (int i = 0; i < 8; i++)
+      {
+        SerialPort.print(normalised[i]);
+        SerialPort.print(" ");
+      }
+      SerialPort.println();
+      SerialPort.print("positie: ");
+      SerialPort.println(position);
+    }
 
-  unsigned long difference = micros() - current;
-  if (difference > calculationTime)
-  {
-    calculationTime = difference;
+    unsigned long difference = micros() - current;
+    if (difference > calculationTime)
+    {
+      calculationTime = difference;
+    }
   }
 }
 
-ISR(PCINT0_vect)
+void updateButton()
 {
-  if (digitalRead(12) == LOW)
+  int reading = digitalRead(buttonPin);
+
+  if (reading != lastButtonReading)
   {
-    stopped = true;
+    lastDebounceTime = millis();
   }
+
+  if (millis() - lastDebounceTime >= debounceDelay && reading != buttonState)
+  {
+    buttonState = reading;
+
+    // Wissel de toestand eenmaal bij een stabiele HIGH-overgang (indrukken).
+    if (buttonState == HIGH)
+    {
+      running = !running;
+      SerialPort.println(running ? "started" : "stopped");
+    }
+  }
+
+  lastButtonReading = reading;
 }
 
 void onUnknownCommand(char *command)
@@ -124,53 +169,99 @@ void onUnknownCommand(char *command)
   SerialPort.println("\"");
 }
 
+void onStart()
+{
+  running = true;
+  SerialPort.println("started");
+}
+
+void onStop()
+{
+  running = false;
+  SerialPort.println("stopped");
+}
+
 void onSet()
 {
   char *param = sCmd.next();
   char *value = sCmd.next();
 
-  if (param != NULL && value != NULL && strcmp(param, "cycle") == 0)
+  if (param == NULL || value == NULL)
+  {
+    SerialPort.println("usage: set cycle <microseconds>");
+    return;
+  }
+
+  if (strcmp(param, "cycle") == 0)
   {
     params.cycleTime = atol(value);
+    EEPROM_writeAnything(0, params);
   }
-  /* parameters een nieuwe waarde geven via het set commando doe je hier ... */
-
-  EEPROM_writeAnything(0, params);
+  else
+  {
+    SerialPort.println("unknown parameter");
+  }
 }
 
 void onDebug()
 {
-  SerialPort.print("cycle time: ");
-  SerialPort.println(params.cycleTime);
+  char *value = sCmd.next();
 
-  SerialPort.print("black: ");
-  for (int i = 0; i < 8; i++)
+  if (value != NULL && strcmp(value, "on") == 0)
   {
-    SerialPort.print(params.black[i]);
-    SerialPort.print(" ");
+    debug = true;
   }
-  SerialPort.println(" ");
-
-  SerialPort.print("white: ");
-  for (int i = 0; i < 8; i++)
+  else if (value != NULL && strcmp(value, "off") == 0)
   {
-    SerialPort.print(params.white[i]);
-    SerialPort.print(" ");
+    debug = false;
   }
-  SerialPort.println(" ");
+  else if (value != NULL)
+  {
+    SerialPort.println("usage: debug on|off");
+    return;
+  }
 
-  /* parameters weergeven met behulp van het debug commando doe je hier ... */
+  SerialPort.print("debug: ");
+  SerialPort.println(debug ? "on" : "off");
 
-  SerialPort.print("calculation time: ");
-  SerialPort.println(calculationTime);
-  calculationTime = 0;
+  if (debug)
+  {
+    SerialPort.print("cycle time: ");
+    SerialPort.println(params.cycleTime);
+
+    SerialPort.print("black: ");
+    for (int i = 0; i < 8; i++)
+    {
+      SerialPort.print(params.black[i]);
+      SerialPort.print(" ");
+    }
+    SerialPort.println();
+
+    SerialPort.print("white: ");
+    for (int i = 0; i < 8; i++)
+    {
+      SerialPort.print(params.white[i]);
+      SerialPort.print(" ");
+    }
+    SerialPort.println();
+
+    SerialPort.print("calculation time: ");
+    SerialPort.println(calculationTime);
+    calculationTime = 0;
+  }
 }
 
 void onCalibrate()
 {
   char *param = sCmd.next();
 
-  if (param != NULL && strcmp(param, "black") == 0)
+  if (param == NULL)
+  {
+    SerialPort.println("usage: calibrate black|white");
+    return;
+  }
+
+  if (strcmp(param, "black") == 0)
   {
     SerialPort.print("start calibrating black...");
     for (int i = 0; i < 8; i++)
@@ -179,14 +270,19 @@ void onCalibrate()
     }
     SerialPort.println("done");
   }
-  else if (param != NULL && strcmp(param, "white") == 0)
+  else if (strcmp(param, "white") == 0)
   {
-    SerialPort.print("start calibrating white... ");
+    SerialPort.print("start calibrating white...");
     for (int i = 0; i < 8; i++)
     {
       params.white[i] = analogRead(sensor[i]);
     }
     SerialPort.println("done");
+  }
+  else
+  {
+    SerialPort.println("usage: calibrate black|white");
+    return;
   }
 
   EEPROM_writeAnything(0, params);
